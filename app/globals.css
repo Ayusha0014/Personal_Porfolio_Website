@@ -133,10 +133,11 @@ h1 em, h2 em { color: var(--vermilion); font-style: italic; }
 .art-frame__bars i { background: currentColor; display: block; height: 2.5rem; opacity: .7; width: .3rem; }
 .art-frame__bars i:nth-child(2) { height: 4.5rem; }.art-frame__bars i:nth-child(3) { height: 3.2rem; }.art-frame__bars i:nth-child(4) { height: 5.4rem; }
 .project-card__caption { display: flex; flex-direction: column; gap: .5rem; padding-top: 1rem; }
-.project-card__caption span { color: #77736b; font: .55rem var(--mono); text-transform: uppercase; }
-.project-card__caption strong { font: 500 1.5rem var(--display); }
+.project-card__caption span { color: #77736b; font: .72rem var(--mono); text-transform: uppercase; }
+.project-card__caption strong { font: 500 1.7rem var(--display); }
 .project-card__changes { border-left: 1px solid var(--vermilion); margin-top: 1.2rem; padding-left: 1rem; }
-.project-card__changes > span { color: var(--vermilion); font: .55rem var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.project-card__changes > span { color: var(--vermilion); font: .7rem var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.art-frame__footer > span:last-child { margin-left: auto; }
 .project-card__changes p { color: #77736b; font: .6rem/1.45 var(--mono); margin: .45rem 0 0; }
 .art-frame__callout { bottom: 1.2rem; left: 1.2rem; position: absolute; transform: translateX(calc(var(--parallax, 0px) * 1.3)); transition: transform .65s cubic-bezier(.16,1,.3,1); z-index: 2; }
 .art-frame__callout span, .art-frame__callout strong { display: block; font: .48rem var(--mono); letter-spacing: .08em; text-transform: uppercase; }
@@ -188,11 +189,11 @@ h1 em, h2 em { color: var(--vermilion); font-style: italic; }
 
 .before-after { aspect-ratio: 16 / 9; background: #d7d2c7; border: 1px solid rgba(241,238,231,.3); border-radius: 1.25rem; box-shadow: 2rem 2rem 0 rgba(226,74,50,.15); cursor: ew-resize; overflow: hidden; position: relative; user-select: none; }
 .before-after:focus-visible { outline: 2px solid var(--vermilion); outline-offset: .4rem; }
-.before-after__slide { display: flex; flex-direction: column; inset: 0; justify-content: center; padding: 2rem 2.5rem; position: absolute; }
-.before-after__slide--before { color: #46433d; }.before-after__slide--after { background: #1d2722; color: var(--bone); }
-.before-after__label { font: .55rem var(--mono); letter-spacing: .1em; position: absolute; top: 1.3rem; text-transform: uppercase; }.before-after__slide--after .before-after__label { color: var(--vermilion); }
-.before-after strong { font: 500 clamp(2.5rem, 6vw, 6rem)/.78 var(--display); letter-spacing: -.06em; }.before-after p { font: .6rem/1.5 var(--mono); max-width: 20rem; }.before-after__slide i { background: currentColor; height: .45rem; margin-top: .4rem; opacity: .45; width: 35%; }.before-after__slide i:nth-of-type(2) { width: 52%; }.before-after__slide i:nth-of-type(3) { width: 24%; }
-.before-after__curtain { background: var(--vermilion); bottom: 0; cursor: ew-resize; position: absolute; top: 0; transform: translateX(-50%); width: 1px; }.before-after__curtain span { align-items: center; background: var(--vermilion); border-radius: 50%; color: var(--bone); display: flex; font: .8rem var(--mono); height: 2.2rem; justify-content: center; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); width: 2.2rem; }
+.before-after__image { display: block; height: 100%; inset: 0; object-fit: contain; position: absolute; width: 100%; }
+.before-after__after { inset: 0; pointer-events: none; position: absolute; }
+.before-after__label { background: rgba(11,11,10,.78); color: var(--bone); font: .55rem var(--mono); letter-spacing: .1em; padding: .5rem .7rem; position: absolute; text-transform: uppercase; top: 1rem; z-index: 2; }
+.before-after__label--before { left: 1rem; }.before-after__label--after { right: 1rem; }
+.before-after__curtain { background: var(--vermilion); bottom: 0; cursor: ew-resize; position: absolute; top: 0; transform: translateX(-50%); width: 1px; z-index: 3; }.before-after__curtain span { align-items: center; background: var(--vermilion); border-radius: 50%; color: var(--bone); display: flex; font: .8rem var(--mono); height: 2.2rem; justify-content: center; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); width: 2.2rem; }
 
 @media (max-width: 800px) {
   .custom-cursor { display: none; }

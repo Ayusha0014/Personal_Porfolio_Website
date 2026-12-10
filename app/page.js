@@ -162,7 +162,6 @@ function ArtFrame({ project, compact = false }) {
           <code>{compact ? "Click to view project" : project.screenshot?.replace(/^\//, "")}</code>
         </div>
         <div className="art-frame__footer">
-          <span>Image placeholder</span>
           <span>→</span>
         </div>
       </div>
@@ -170,7 +169,7 @@ function ArtFrame({ project, compact = false }) {
   );
 }
 
-function BeforeAfterSlider() {
+function BeforeAfterSlider({ beforeImage, afterImage }) {
   const [position, setPosition] = useState(50);
   const sliderRef = useRef(null);
   const setFromPointer = (event) => {
@@ -195,20 +194,15 @@ function BeforeAfterSlider() {
       aria-valuemin="8"
       aria-valuemax="92"
       aria-valuenow={Math.round(position)}
+      aria-valuetext={`${Math.round(position)}% of redesigned slide visible`}
       tabIndex={0}
     >
-      <div className="before-after__slide before-after__slide--before">
-        <span className="before-after__label">Before / raw source</span>
-        <strong>Quarterly<br />performance<br />update</strong>
-        <p>Revenue overview / regional data / operational notes / next steps / appendix</p>
-        <i /><i /><i />
+      <img className="before-after__image" src={beforeImage} alt="Before: original sales numbers table" draggable="false" />
+      <div className="before-after__after" style={{ clipPath: `inset(0 0 0 ${position}%)` }}>
+        <img className="before-after__image" src={afterImage} alt="After: redesigned executive sales performance slide" draggable="false" />
       </div>
-      <div className="before-after__slide before-after__slide--after" style={{ clipPath: `inset(0 0 0 ${position}%)` }}>
-        <span className="before-after__label">After / executive system</span>
-        <strong>What changed<br />this quarter?</strong>
-        <p>One narrative. Three signals. A clear decision.</p>
-        <i /><i /><i />
-      </div>
+      <span className="before-after__label before-after__label--before">Before</span>
+      <span className="before-after__label before-after__label--after">After</span>
       <div className="before-after__curtain" style={{ left: `${position}%` }}>
         <span>↔</span>
       </div>
@@ -245,8 +239,14 @@ function CaseStudy({ project, onClose }) {
       </button>
       <div className="case-study__inner">
         <div className="case-study__visual">
-          <ArtFrame project={{ ...project, title: currentDeckSlide.title, metric: currentDeckSlide.label }} />
-          <div className="case-study__index"><span>0{deckIndex + 1} / 0{deckSlides.length}</span><i style={{ transform: `scaleX(${(deckIndex + 1) / deckSlides.length})` }} /></div>
+          {project.beforeScreenshot && project.afterScreenshot ? (
+            <BeforeAfterSlider beforeImage={project.beforeScreenshot} afterImage={project.afterScreenshot} />
+          ) : (
+            <ArtFrame project={{ ...project, title: currentDeckSlide.title, metric: currentDeckSlide.label }} />
+          )}
+          {deckSlides.length > 1 && (
+            <div className="case-study__index"><span>0{deckIndex + 1} / 0{deckSlides.length}</span><i style={{ transform: `scaleX(${(deckIndex + 1) / deckSlides.length})` }} /></div>
+          )}
         </div>
         <div className="case-study__copy">
           <p className="eyebrow">{project.number} / {currentDeckSlide.label}</p>
@@ -258,13 +258,15 @@ function CaseStudy({ project, onClose }) {
             <div><span>Result</span><p>{project.result}</p></div>
           </div>
           <div className="tag-row">{project.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
-          <div className="case-study__controls">
-            <button type="button" onClick={() => setDeckIndex((value) => Math.max(0, value - 1))} disabled={deckIndex === 0}>← Previous</button>
-            <div className="case-study__thumbs" aria-label="Case study slides">
-              {deckSlides.map((slide, index) => <button key={`${slide.label}-${index}`} className={index === deckIndex ? "is-active" : ""} onClick={() => setDeckIndex(index)} type="button" aria-label={`Open ${slide.label}`}><span>{String(index + 1).padStart(2, "0")}</span></button>)}
+          {deckSlides.length > 1 && (
+            <div className="case-study__controls">
+              <button type="button" onClick={() => setDeckIndex((value) => Math.max(0, value - 1))} disabled={deckIndex === 0}>← Previous</button>
+              <div className="case-study__thumbs" aria-label="Case study slides">
+                {deckSlides.map((slide, index) => <button key={`${slide.label}-${index}`} className={index === deckIndex ? "is-active" : ""} onClick={() => setDeckIndex(index)} type="button" aria-label={`Open ${slide.label}`}><span>{String(index + 1).padStart(2, "0")}</span></button>)}
+              </div>
+              <button type="button" onClick={() => setDeckIndex((value) => Math.min(deckSlides.length - 1, value + 1))} disabled={deckIndex === deckSlides.length - 1}>Next →</button>
             </div>
-            <button type="button" onClick={() => setDeckIndex((value) => Math.min(deckSlides.length - 1, value + 1))} disabled={deckIndex === deckSlides.length - 1}>Next →</button>
-          </div>
+          )}
         </div>
       </div>
     </div>
@@ -462,14 +464,19 @@ export default function Home() {
     };
     const onGalleryPointerDown = (event) => {
       if (event.pointerType !== "mouse" || event.button !== 0 || !galleryTrack) return;
-      galleryDrag = { pointerId: event.pointerId, startX: event.clientX, startScroll: galleryTrack.scrollLeft, moved: false };
+      galleryDrag = { pointerId: event.pointerId, startX: event.clientX, startScroll: galleryTrack.scrollLeft, moved: false, captured: false };
       galleryTrack.classList.add("is-dragging");
-      galleryTrack.setPointerCapture(event.pointerId);
     };
     const onGalleryPointerMove = (event) => {
       if (!galleryDrag || event.pointerId !== galleryDrag.pointerId) return;
       const distance = event.clientX - galleryDrag.startX;
-      if (Math.abs(distance) > 4) galleryDrag.moved = true;
+      if (Math.abs(distance) > 4) {
+        galleryDrag.moved = true;
+        if (!galleryDrag.captured) {
+          galleryTrack.setPointerCapture(event.pointerId);
+          galleryDrag.captured = true;
+        }
+      }
       if (galleryDrag.moved) {
         event.preventDefault();
         galleryTrack.scrollLeft = galleryDrag.startScroll - distance;
@@ -481,7 +488,9 @@ export default function Home() {
         suppressGalleryClick = true;
         window.setTimeout(() => { suppressGalleryClick = false; }, 0);
       }
-      if (galleryTrack.hasPointerCapture(galleryDrag.pointerId)) galleryTrack.releasePointerCapture(galleryDrag.pointerId);
+      if (galleryDrag.captured && galleryTrack.hasPointerCapture(galleryDrag.pointerId)) {
+        galleryTrack.releasePointerCapture(galleryDrag.pointerId);
+      }
       galleryTrack.classList.remove("is-dragging");
       galleryDrag = null;
     };
