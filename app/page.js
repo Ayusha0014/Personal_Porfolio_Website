@@ -169,7 +169,7 @@ function ArtFrame({ project, compact = false }) {
   );
 }
 
-function BeforeAfterSlider({ beforeImage, afterImage }) {
+function BeforeAfterSlider({ beforeImage, afterImage, beforeAlt, afterAlt }) {
   const [position, setPosition] = useState(50);
   const sliderRef = useRef(null);
   const setFromPointer = (event) => {
@@ -197,9 +197,9 @@ function BeforeAfterSlider({ beforeImage, afterImage }) {
       aria-valuetext={`${Math.round(position)}% of redesigned slide visible`}
       tabIndex={0}
     >
-      <img className="before-after__image" src={beforeImage} alt="Before: original sales numbers table" draggable="false" />
+      <img className="before-after__image" src={beforeImage} alt={beforeAlt} draggable="false" />
       <div className="before-after__after" style={{ clipPath: `inset(0 0 0 ${position}%)` }}>
-        <img className="before-after__image" src={afterImage} alt="After: redesigned executive sales performance slide" draggable="false" />
+        <img className="before-after__image" src={afterImage} alt={afterAlt} draggable="false" />
       </div>
       <span className="before-after__label before-after__label--before">Before</span>
       <span className="before-after__label before-after__label--after">After</span>
@@ -239,8 +239,13 @@ function CaseStudy({ project, onClose }) {
       </button>
       <div className="case-study__inner">
         <div className="case-study__visual">
-          {project.beforeScreenshot && project.afterScreenshot ? (
-            <BeforeAfterSlider beforeImage={project.beforeScreenshot} afterImage={project.afterScreenshot} />
+          {currentDeckSlide.beforeScreenshot && currentDeckSlide.afterScreenshot ? (
+            <BeforeAfterSlider
+              beforeImage={currentDeckSlide.beforeScreenshot}
+              afterImage={currentDeckSlide.afterScreenshot}
+              beforeAlt={currentDeckSlide.beforeAlt}
+              afterAlt={currentDeckSlide.afterAlt}
+            />
           ) : (
             <ArtFrame project={{
               ...project,
