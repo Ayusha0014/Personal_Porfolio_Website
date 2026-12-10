@@ -242,7 +242,13 @@ function CaseStudy({ project, onClose }) {
           {project.beforeScreenshot && project.afterScreenshot ? (
             <BeforeAfterSlider beforeImage={project.beforeScreenshot} afterImage={project.afterScreenshot} />
           ) : (
-            <ArtFrame project={{ ...project, title: currentDeckSlide.title, metric: currentDeckSlide.label }} />
+            <ArtFrame project={{
+              ...project,
+              title: currentDeckSlide.title,
+              subtitle: currentDeckSlide.label,
+              metric: currentDeckSlide.label,
+              screenshot: currentDeckSlide.screenshot || project.screenshot,
+            }} />
           )}
           {deckSlides.length > 1 && (
             <div className="case-study__index"><span>0{deckIndex + 1} / 0{deckSlides.length}</span><i style={{ transform: `scaleX(${(deckIndex + 1) / deckSlides.length})` }} /></div>
