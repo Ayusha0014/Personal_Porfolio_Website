@@ -122,35 +122,49 @@ function OpeningSequence({ onComplete }) {
 }
 
 function ArtFrame({ project, compact = false }) {
+  const frameRef = useRef(null);
+  const screenshotRef = useRef(null);
+
+  useEffect(() => {
+    const image = screenshotRef.current;
+    const frame = frameRef.current;
+    if (!image || !frame) return;
+    if (image.complete && image.naturalWidth > 0) frame.classList.add("has-screenshot");
+    else frame.classList.remove("has-screenshot");
+  }, [project.screenshot]);
+
   return (
-    <div className={`art-frame art-frame--${project.accent} ${compact ? "art-frame--compact" : ""}`} data-cursor={compact ? "VIEW" : undefined}>
-      <div className="art-frame__grid" aria-hidden="true">
-        {Array.from({ length: 12 }, (_, index) => <i key={index} />)}
-      </div>
-      <span className="art-frame__crosshair art-frame__crosshair--top">+</span>
-      <span className="art-frame__crosshair art-frame__crosshair--bottom">+</span>
-      <div className="art-frame__topline">
-        <span>{project.number} / 12 · {project.type}</span>
-        <span>AY—DECK</span>
-      </div>
-      <div className="art-frame__body">
-        <span className="art-frame__eyebrow">{project.metric}</span>
-        <strong>{project.title}</strong>
-        <span>{project.subtitle}</span>
-        <div className="art-frame__bars" aria-hidden="true">
-          <i data-chart-bar />
-          <i data-chart-bar />
-          <i data-chart-bar />
-          <i data-chart-bar />
+    <div ref={frameRef} className={`art-frame art-frame--${project.accent} ${compact ? "art-frame--compact" : ""}`} data-cursor={compact ? "VIEW" : undefined}>
+      {project.screenshot && !compact && (
+        <img
+          ref={screenshotRef}
+          className="art-frame__screenshot"
+          src={project.screenshot}
+          alt={`${project.subtitle} project screenshot`}
+          loading={compact ? "lazy" : "eager"}
+          onLoad={(event) => event.currentTarget.parentElement.classList.add("has-screenshot")}
+          onError={(event) => { event.currentTarget.hidden = true; }}
+        />
+      )}
+      <div className="art-frame__placeholder">
+        <div className="art-frame__grid" aria-hidden="true">
+          {Array.from({ length: 12 }, (_, index) => <i key={index} />)}
         </div>
-      </div>
-      <div className="art-frame__footer">
-        <span>Presentation system</span>
-        <span>→</span>
-      </div>
-      <div className="art-frame__callout">
-        <span>Data → insight</span>
-        <strong>{project.metric}</strong>
+        <span className="art-frame__crosshair art-frame__crosshair--top">+</span>
+        <span className="art-frame__crosshair art-frame__crosshair--bottom">+</span>
+        <div className="art-frame__topline">
+          <span>{project.number} / {String(slides[1].projects.length).padStart(2, "0")} · {project.type}</span>
+          <span>AY—DECK</span>
+        </div>
+        <div className="art-frame__slot-guide">
+          <span aria-hidden="true">+</span>
+          <strong>{compact ? project.title : "Project screenshot"}</strong>
+          <code>{compact ? "Click to view project" : project.screenshot?.replace(/^\//, "")}</code>
+        </div>
+        <div className="art-frame__footer">
+          <span>Image placeholder</span>
+          <span>→</span>
+        </div>
       </div>
     </div>
   );
@@ -231,7 +245,7 @@ function CaseStudy({ project, onClose }) {
       </button>
       <div className="case-study__inner">
         <div className="case-study__visual">
-          {project.id === "before-after" && deckIndex === 0 ? <BeforeAfterSlider /> : <ArtFrame project={{ ...project, title: currentDeckSlide.title, metric: currentDeckSlide.label }} />}
+          <ArtFrame project={{ ...project, title: currentDeckSlide.title, metric: currentDeckSlide.label }} />
           <div className="case-study__index"><span>0{deckIndex + 1} / 0{deckSlides.length}</span><i style={{ transform: `scaleX(${(deckIndex + 1) / deckSlides.length})` }} /></div>
         </div>
         <div className="case-study__copy">
@@ -278,6 +292,10 @@ export default function Home() {
     const sections = gsap.utils.toArray(".deck-slide");
     const transition = transitionRef.current;
     const galleryTrack = galleryTrackRef.current;
+    const galleryProjectCount = slides[1].projects.length;
+    let galleryDrag = null;
+    let wrappingGallery = false;
+    let suppressGalleryClick = false;
     const playCue = () => {
       if (!soundEnabled || !window.AudioContext) return;
       const context = audioContextRef.current || new window.AudioContext();
@@ -333,8 +351,8 @@ export default function Home() {
         const shutterRight = transition.querySelector(".transition-shutter--right");
         const statement = transition.querySelector(".transition-statement");
         const statementRule = transition.querySelector(".transition-statement__rule");
-        const firstFrame = next.querySelector(".project-card");
-        const projectCards = next.querySelectorAll(".project-card");
+        const firstFrame = next.querySelector('.project-card[data-project-copy="1"]');
+        const projectCards = next.querySelectorAll('.project-card[data-project-copy="1"]');
         gsap.set(transition, { autoAlpha: 1 });
         const transitionCanvas = transition.querySelector(".transition-canvas");
         gsap.set([shutterLeft, shutterRight], { xPercent: 0 });
@@ -368,7 +386,7 @@ export default function Home() {
           .to(projectCards, { xPercent: 0, opacity: 1, duration: 0.6, stagger: 0.08, ease: "power4.out" }, 1.4)
           .to(transition, { autoAlpha: 0, duration: 0.12 }, 2.1)
           .add(() => animateData(next), 1.35)
-          .add(updateGalleryFocus, 2.1);
+          .add(centerGalleryLoop, 2.1);
         return;
       }
 
@@ -414,13 +432,82 @@ export default function Home() {
         card.querySelector(".art-frame")?.style.setProperty("--parallax", `${normalized * 18}px`);
       });
     };
-    galleryTrack?.addEventListener("scroll", updateGalleryFocus, { passive: true });
+    const getGalleryLoopWidth = () => {
+      const cards = galleryTrack?.querySelectorAll(".project-card");
+      if (!cards || cards.length < galleryProjectCount * 2) return 0;
+      return cards[galleryProjectCount].offsetLeft - cards[0].offsetLeft;
+    };
+    const centerGalleryLoop = () => {
+      if (!galleryTrack) return;
+      const cards = galleryTrack.querySelectorAll(".project-card");
+      if (cards.length < galleryProjectCount * 2) return;
+      galleryTrack.scrollLeft += cards[galleryProjectCount].getBoundingClientRect().left - cards[0].getBoundingClientRect().left;
+      updateGalleryFocus();
+    };
+    const onGalleryScroll = () => {
+      if (!galleryTrack || wrappingGallery) return;
+      const loopWidth = getGalleryLoopWidth();
+      if (loopWidth) {
+        if (galleryTrack.scrollLeft < loopWidth * 0.5) {
+          wrappingGallery = true;
+          galleryTrack.scrollLeft += loopWidth;
+          wrappingGallery = false;
+        } else if (galleryTrack.scrollLeft > loopWidth * 1.5) {
+          wrappingGallery = true;
+          galleryTrack.scrollLeft -= loopWidth;
+          wrappingGallery = false;
+        }
+      }
+      updateGalleryFocus();
+    };
+    const onGalleryPointerDown = (event) => {
+      if (event.pointerType !== "mouse" || event.button !== 0 || !galleryTrack) return;
+      galleryDrag = { pointerId: event.pointerId, startX: event.clientX, startScroll: galleryTrack.scrollLeft, moved: false };
+      galleryTrack.classList.add("is-dragging");
+      galleryTrack.setPointerCapture(event.pointerId);
+    };
+    const onGalleryPointerMove = (event) => {
+      if (!galleryDrag || event.pointerId !== galleryDrag.pointerId) return;
+      const distance = event.clientX - galleryDrag.startX;
+      if (Math.abs(distance) > 4) galleryDrag.moved = true;
+      if (galleryDrag.moved) {
+        event.preventDefault();
+        galleryTrack.scrollLeft = galleryDrag.startScroll - distance;
+      }
+    };
+    const finishGalleryPointer = (event) => {
+      if (!galleryDrag || (event && event.pointerId !== galleryDrag.pointerId)) return;
+      if (galleryDrag.moved) {
+        suppressGalleryClick = true;
+        window.setTimeout(() => { suppressGalleryClick = false; }, 0);
+      }
+      if (galleryTrack.hasPointerCapture(galleryDrag.pointerId)) galleryTrack.releasePointerCapture(galleryDrag.pointerId);
+      galleryTrack.classList.remove("is-dragging");
+      galleryDrag = null;
+    };
+    const onGalleryClickCapture = (event) => {
+      if (!suppressGalleryClick) return;
+      event.preventDefault();
+      event.stopPropagation();
+      suppressGalleryClick = false;
+    };
+    galleryTrack?.addEventListener("scroll", onGalleryScroll, { passive: true });
+    galleryTrack?.addEventListener("pointerdown", onGalleryPointerDown);
+    galleryTrack?.addEventListener("pointermove", onGalleryPointerMove);
+    galleryTrack?.addEventListener("pointerup", finishGalleryPointer);
+    galleryTrack?.addEventListener("pointercancel", finishGalleryPointer);
+    galleryTrack?.addEventListener("click", onGalleryClickCapture, true);
     window.addEventListener("resize", updateGalleryFocus);
-    window.setTimeout(updateGalleryFocus, 0);
+    window.setTimeout(centerGalleryLoop, 0);
     return () => {
       deck.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKey);
-      galleryTrack?.removeEventListener("scroll", updateGalleryFocus);
+      galleryTrack?.removeEventListener("scroll", onGalleryScroll);
+      galleryTrack?.removeEventListener("pointerdown", onGalleryPointerDown);
+      galleryTrack?.removeEventListener("pointermove", onGalleryPointerMove);
+      galleryTrack?.removeEventListener("pointerup", finishGalleryPointer);
+      galleryTrack?.removeEventListener("pointercancel", finishGalleryPointer);
+      galleryTrack?.removeEventListener("click", onGalleryClickCapture, true);
       window.removeEventListener("resize", updateGalleryFocus);
       navigateRef.current = () => {};
     };
@@ -492,11 +579,25 @@ export default function Home() {
             <p className="eyebrow" data-reveal>02 / The gallery</p>
             <h2 data-reveal>{slides[1].title[0]}<br /><em>{slides[1].title[1]}</em></h2>
           </div>
-          <p data-reveal>{slides[1].description}</p>
+          <div className="gallery-heading__details" data-reveal>
+            <p>{slides[1].description}</p>
+            <a className="gallery-drive-link" href="https://drive.google.com/drive/folders/1RHpYcZiBFNEgxOH3pJs79rD8DXt8MKqJ" target="_blank" rel="noreferrer">
+              Open the full portfolio <span>↗</span>
+            </a>
+          </div>
         </div>
-        <div className="gallery-track" data-reveal ref={galleryTrackRef}>
-          {slides[1].projects.map((project) => (
-            <button className="project-card" key={project.id} onClick={() => setSelectedProject(project)} data-cursor="VIEW" type="button">
+        <div className="gallery-track" data-reveal ref={galleryTrackRef} aria-label="Drag to browse projects">
+          {[0, 1, 2].flatMap((copy) => slides[1].projects.map((project) => (
+            <button
+              className="project-card"
+              data-project-copy={copy}
+              key={`${copy}-${project.id}`}
+              onClick={() => setSelectedProject(project)}
+              data-cursor="VIEW"
+              aria-hidden={copy !== 1}
+              tabIndex={copy === 1 ? 0 : -1}
+              type="button"
+            >
               <ArtFrame project={project} compact />
               <div className="project-card__caption"><span>{project.number} / {project.type}</span><strong>{project.subtitle}</strong></div>
               <div className="project-card__changes">
@@ -504,7 +605,7 @@ export default function Home() {
                 {project.whatChanged.map((change) => <p key={change}>{change}</p>)}
               </div>
             </button>
-          ))}
+          )))}
         </div>
         <SlideNumber slide={slides[1]} />
       </section>
